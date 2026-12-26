@@ -130,6 +130,9 @@
             var that = this;
             that.curitems = '';
             var input = $('#online-input').val();
+            if (window.handleMagnetSearch(input)) {
+                return;
+            }
             var category = $('.online-categories > select').val();
             AdvSettings.set('OnlineSearchCategory', category);
             if (category === 'Series') {

@@ -220,6 +220,10 @@
       this.$('.search input').focus();
     },
     search: function(e) {
+      if (window.handleMagnetSearch(this.ui.searchInput.val())) {
+        e.preventDefault();
+        return;
+      }
       App.vent.trigger('about:close');
       App.vent.trigger('torrentCollection:close');
       App.vent.trigger('seedbox:close');
