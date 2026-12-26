@@ -221,6 +221,7 @@
     },
     search: function(e) {
       if (window.handleMagnetSearch(this.ui.searchInput.val())) {
+        this.ui.searchInput.val(this.model.get('keywords') || '').blur();
         e.preventDefault();
         return;
       }
