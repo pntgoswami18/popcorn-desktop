@@ -90,26 +90,33 @@
                 let newData = node.v.toString();
                 let info = AdvSettings.get('dhtInfo');
                 let newInfo = typeof newData === 'string' ? JSON.parse(newData) : null;
-                AdvSettings.set('dhtData', newData);
+                let applyUpdate = function () {
+                    Database.applyDhtSettings(newInfo);
+                    App.Providers.applyServers();
+                    // API keys are only read on startup
+                    let keysChanged = !_.isEqual((info || {}).keys, (newInfo || {}).keys);
+                    self.alertMessage(keysChanged ? 'restart' : 'updated');
+                };
+                let saved = [AdvSettings.set('dhtData', newData)];
                 AdvSettings.set('dhtDataUpdated', Date.now());
                 if (e !== 'urls'){
                     if (e) {
                         self.alertIcon('success');
                     }
-                    AdvSettings.set('dhtInfo', newInfo);
+                    saved.push(AdvSettings.set('dhtInfo', newInfo));
                 }
                 if (data !== newData && e !== 'urls') {
                     self.updateDHTSettings();
                     if (!Settings.dhtEnable || (Settings.customMoviesServer || Settings.customSeriesServer || Settings.customAnimeServer)) {
                         self.alertMessage('change');
                     } else {
-                        self.alertMessage('restart');
+                        Promise.all(saved).then(applyUpdate);
                     }
                 } else if (e === 'enable') {
-                    self.alertMessage('restart');
+                    Promise.all(saved).then(applyUpdate);
                 } else if (e === 'manual') {
-                    if (info.toString() !== newInfo.toString()) {
-                        self.alertMessage('restart');
+                    if (!_.isEqual(info, newInfo)) {
+                        Promise.all(saved).then(applyUpdate);
                     } else {
                         self.alertMessage('alrdupdated');
                     }
@@ -161,10 +168,14 @@
     Updater.alertMessage = function (alertType) {
         var changeServer = function () {
             let newServer = AdvSettings.get('dhtData') && !AdvSettings.get('dhtEnable') ? Settings.dhtInfo.server : '';
-            AdvSettings.set('customMoviesServer', newServer);
-            AdvSettings.set('customSeriesServer', newServer);
-            AdvSettings.set('customAnimeServer', newServer);
-            this.alertMessage('restart');
+            Promise.all([
+                AdvSettings.set('customMoviesServer', newServer),
+                AdvSettings.set('customSeriesServer', newServer),
+                AdvSettings.set('customAnimeServer', newServer)
+            ]).then(function () {
+                App.Providers.applyServers();
+                this.alertMessage('updated');
+            }.bind(this));
         }.bind(this);
         var notificationModel = new App.Model.Notification({
             title: i18n.__('Success'),

@@ -5,23 +5,6 @@
 
   App.Providers.Generic = require('butter-provider');
 
-  function updateProviderConnection (moviesServer, seriesServer, animeServer, proxy) {
-    if (moviesServer && moviesServer.includes('://yts')) {
-      var MovieBrowser = App.View.PCTBrowser.extend({
-        collectionModel: App.Model.MovieCollection,
-        provider: 'YTSApi',
-      });
-      App.View.MovieBrowser = MovieBrowser;
-      cache[Object.keys(App.Providers._cache)[0]] = App.Providers.get('YTSApi');
-    }
-    moviesServer ? cache[Object.keys(App.Providers._cache)[0]].setApiUrls(moviesServer) : null;
-    seriesServer ? cache[Object.keys(App.Providers._cache)[1]].setApiUrls(seriesServer) : null;
-    animeServer ? cache[Object.keys(App.Providers._cache)[2]].setApiUrls(animeServer) : null;
-    for (let provider in cache) {
-      cache[provider].proxy = proxy;
-    }
-  }
-
   function updateProviderLanguage (language, contentLanguage, contentLangOnly = false) {
     for (let provider in cache) {
       if (cache[provider] && cache[provider].hasOwnProperty('language')) {
@@ -112,10 +95,49 @@
     return p;
   }
 
+  // Point the provider of a tab at the given server(s). The provider is
+  // recreated so nothing it memoized from the previous server is reused.
+  function setProviderServer (type, server) {
+    const key = Settings.providers[type].uri[0];
+    // YTS mirrors use a different API schema than the Popcorn Time API ones
+    const isYts = type === 'movie' && server.includes('://yts');
+
+    delete cache[key];
+    if (isYts) {
+      delete cache['YTSApi'];
+      cache[key] = getProvider('YTSApi');
+    }
+    getProvider(key).setApiUrls(server);
+  }
+
+  function updateProviderConnection (moviesServer, seriesServer, animeServer, proxy) {
+    moviesServer ? setProviderServer('movie', moviesServer) : null;
+    seriesServer ? setProviderServer('tvshow', seriesServer) : null;
+    animeServer ? setProviderServer('anime', animeServer) : null;
+    updateProviderLanguage(Settings.language, Settings.contentLanguage || Settings.language, Settings.contentLangOnly);
+    for (let provider in cache) {
+      cache[provider].proxy = proxy;
+    }
+  }
+
+  // Use the servers currently set, without restarting the app. Tabs without a
+  // custom server use the automatically updated ones, same as on startup.
+  function applyServers () {
+    const auto = Settings.dhtEnable && Settings.dhtInfo ? Settings.dhtInfo.server : '';
+    updateProviderConnection(
+      Settings.customMoviesServer || auto,
+      Settings.customSeriesServer || auto,
+      Settings.customAnimeServer || auto,
+      Settings.proxyServer
+    );
+    App.vent.trigger('servers:changed');
+  }
+
   App.Providers.get = getProvider;
   App.Providers.delete = delProvider;
   App.Providers.install = installProvider;
   App.Providers.updateConnection = updateProviderConnection;
+  App.Providers.applyServers = applyServers;
   App.Providers.updateLanguage = updateProviderLanguage;
 
   App.Providers.getFromRegistry = getProviderFromRegistry;
