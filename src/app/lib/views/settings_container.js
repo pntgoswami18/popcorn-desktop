@@ -453,7 +453,7 @@
             App.settings[field.attr('name')] = value;
 
             if (apiServerChanged) {
-                App.Providers.updateConnection(App.settings['customMoviesServer'], App.settings['customSeriesServer'], App.settings['customAnimeServer'], App.settings['proxyServer']);
+                App.Providers.applyServers();
             }
 
             if (apiDataChanged) {
@@ -694,11 +694,6 @@
                         this.alertMessageFailed(i18n.__('Error'));
                     }
                     break;
-                case 'customMoviesServer':
-                case 'customSeriesServer':
-                case 'customAnimeServer':
-                    this.alertMessageSuccess(true);
-                    break;
                 case 'translateSynopsis':
                     App.Providers.delete('Yts');
                     $('.nav-hor.left li:first').click();
@@ -708,7 +703,7 @@
                     if (Settings.dhtEnable) {
                         this.updateDht('enable');
                     } else {
-                        this.alertMessageSuccess(true);
+                        App.Providers.applyServers();
                     }
                     break;
                 case 'updateNotification':

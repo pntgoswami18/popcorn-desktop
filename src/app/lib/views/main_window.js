@@ -62,6 +62,8 @@
       App.vent.on('movies:list', _.bind(this.movieTabShow, this));
       App.vent.on('shows:list', _.bind(this.tvshowTabShow, this));
       App.vent.on('anime:list', _.bind(this.animeTabShow, this));
+      App.vent.on('servers:changed', _.bind(this.onServersChanged, this));
+      this.getRegion('Settings').on('empty', _.bind(this.reloadStaleBrowser, this));
       App.vent.on('favorites:list', _.bind(this.showFavorites, this));
       App.vent.on('favorites:render', _.bind(this.renderFavorites, this));
       App.vent.on('watchlist:list', _.bind(this.showWatchlist, this));
@@ -411,6 +413,40 @@
       this.getRegion('MovieDetail').empty();
 
       this.showChildView('Content', new App.View.AnimeBrowser());
+    },
+
+    onServersChanged: function() {
+      this.staleBrowser = this.getChildView('Content');
+      // while settings are open, wait for them to close before reloading
+      if (!this.getChildView('Settings')) {
+        this.reloadStaleBrowser();
+      }
+    },
+
+    // Reload the open list if it was loaded from servers no longer in use
+    reloadStaleBrowser: function() {
+      var that = this;
+      // deferred, as switching tabs also closes the settings
+      _.defer(function() {
+        // settings were reopened, wait for them to close
+        if (that.getChildView('Settings')) {
+          return;
+        }
+        var stale = that.staleBrowser;
+        that.staleBrowser = null;
+        var Browser = _.find(
+          [App.View.MovieBrowser, App.View.ShowBrowser, App.View.AnimeBrowser],
+          function(View) {
+            return stale instanceof View;
+          }
+        );
+        if (!Browser || that.getChildView('Content') !== stale) {
+          return;
+        }
+        var browser = new Browser();
+        that.showChildView('Content', browser);
+        browser.bar.setActive(App.currentview);
+      });
     },
 
     updateShows: function(e) {
