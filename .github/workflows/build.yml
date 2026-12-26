@@ -39,7 +39,7 @@ jobs:
           # here rather than through variable-mapper below, which only knows
           # the three `os` values in its map and silently no-ops (leaves
           # env.platform unset) for anything else.
-          - os: macos-14
+          - os: macos-15
             nwjs: '0.86.0'
             platform: osx-arm64
 
