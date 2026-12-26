@@ -178,7 +178,7 @@
                     }
                 });
 
-                $('#' + field).one('blur', function() {
+                that.onFieldLeft($('#' + field), 'contextmenu', function() {
                     if (text && !$('#' + field).val()) {
                         $('#' + field).val(text);
                         if (!AdvSettings.get(field)) {
@@ -851,6 +851,20 @@
             setTimeout(self.render, 200);
         },
 
+        // Run the callback once the field loses focus. Switching to another window
+        // also fires 'blur' but the field stays active, so that is ignored:
+        // restoring the old value then would mix it with what is entered next.
+        onFieldLeft: function (field, name, callback) {
+            var event = 'blur.' + name;
+            field.off(event).on(event, function () {
+                if (this === document.activeElement) {
+                    return;
+                }
+                field.off(event);
+                callback();
+            });
+        },
+
         showFullDatalist: function(e) {
             // Don't clear the field while it is being edited, that would discard
             // the unsaved input.
@@ -860,7 +874,7 @@
             if (e.button === 0 && (!e.detail || e.detail === 1)) {
                 var tmpDlist = $(e.target).val();
                 $(e.target).val('');
-                $(e.target).off('blur.datalist').one('blur.datalist', function() {
+                this.onFieldLeft($(e.target), 'datalist', function() {
                     if (tmpDlist && !$(e.target).val()) {
                         $(e.target).val(tmpDlist);
                     }
