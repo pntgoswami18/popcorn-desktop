@@ -194,6 +194,12 @@
         },
 
         onBeforeDestroy: function () {
+            // Removing a focused input from the DOM doesn't fire 'change', so blur
+            // it first to save an API server edit that is still in progress.
+            var activeField = document.activeElement;
+            if (activeField && /^custom(Movies|Series|Anime)Server$/.test(activeField.id)) {
+                activeField.blur();
+            }
             Mousetrap.bind(['esc', 'backspace'], function (e) {
                 App.vent.trigger('show:closeDetail');
                 App.vent.trigger('movie:closeDetail');
@@ -846,6 +852,11 @@
         },
 
         showFullDatalist: function(e) {
+            // Only clear the field on the click that focuses it. Clearing it again
+            // while it is being edited would discard the unsaved input.
+            if (e.target === document.activeElement) {
+                return;
+            }
             if (e.button === 0 && (!e.detail || e.detail === 1)) {
                 var tmpDlist = $(e.target).val();
                 $(e.target).val('');

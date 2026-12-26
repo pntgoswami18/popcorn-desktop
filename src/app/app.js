@@ -308,6 +308,8 @@ win.on('restore', function () {
 
 // Now this function is used via global keys (cmd+q and alt+f4)
 function close() {
+  // Closing the settings view saves an API server edit that is still in progress
+  App.vent.trigger('settings:close');
   win.hide();
 
   // If the WebTorrent is destroyed, that means the user has already clicked the close button.
