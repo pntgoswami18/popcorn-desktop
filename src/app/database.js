@@ -312,9 +312,13 @@ var Database = {
         return Promise.all([bookmarks, movies, episodes]);
     },
 
+    // resolves (never rejects) once every setting write started so far has finished
+    settingsWritten: Promise.resolve(),
+
     // format: {key: key_name, value: settings_value}
     writeSetting: function (data) {
-        return Database.getSetting({
+        var previous = Database.settingsWritten;
+        var write = Database.getSetting({
                 key: data.key
             })
             .then(function (result) {
@@ -330,6 +334,11 @@ var Database = {
                     return db.settings.insert(data);
                 }
             });
+        var waitForPrevious = function () {
+            return previous;
+        };
+        Database.settingsWritten = write.then(waitForPrevious, waitForPrevious);
+        return write;
     },
 
     resetSettings: function () {

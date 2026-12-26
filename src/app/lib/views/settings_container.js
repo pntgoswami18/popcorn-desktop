@@ -285,6 +285,8 @@
                         value = value + '/';
                     }
                     field.val(value);
+                    // showFullDatalist compares with this to detect unsaved input
+                    field.prop('defaultValue', value);
                     break;
                 case 'proxyServer':
                     apiServerChanged = true;
@@ -473,7 +475,10 @@
                 key: field.attr('name'),
                 value: value
             }).then(function () {
-                that.ui.success_alert.show().delay(3000).fadeOut(400);
+                // the view can be gone already when saving on close
+                if (!that.isDestroyed()) {
+                    that.ui.success_alert.show().delay(3000).fadeOut(400);
+                }
             });
 
             that.syncSetting(field.attr('name'), value);
@@ -852,15 +857,15 @@
         },
 
         showFullDatalist: function(e) {
-            // Only clear the field on the click that focuses it. Clearing it again
-            // while it is being edited would discard the unsaved input.
-            if (e.target === document.activeElement) {
+            // Don't clear the field while it is being edited, that would discard
+            // the unsaved input.
+            if (e.target === document.activeElement && e.target.value !== e.target.defaultValue) {
                 return;
             }
             if (e.button === 0 && (!e.detail || e.detail === 1)) {
                 var tmpDlist = $(e.target).val();
                 $(e.target).val('');
-                $(e.target).one('blur', function() {
+                $(e.target).off('blur.datalist').one('blur.datalist', function() {
                     if (tmpDlist && !$(e.target).val()) {
                         $(e.target).val(tmpDlist);
                     }
