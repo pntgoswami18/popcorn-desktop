@@ -84,6 +84,8 @@
             const download = !$(e.target).hasClass('item-play');
             const cover = $('.poster-box img')[0] ? $('.poster-box img')[0].src : null;
             const backdrop = ($('.backdrop')[0] && $('.backdrop')[0].style ? $('.backdrop')[0].style.backgroundImage : ($('.shb-img')[0] && $('.shb-img')[0].style ? $('.shb-img')[0].style.backgroundImage : null));
+            Settings.droppedTorrent = false;
+            Settings.droppedStoredMagnet = false;
             Settings.droppedMagnet = torrent.url || null;
             Settings.droppedMagnetName = torrent.title || null;
             if ($('.meta-container .title').text()) {

@@ -752,12 +752,24 @@ var handleVideoFile = function (file) {
   });
 };
 
-var handleTorrent = function (torrent) {
+// storedMagnet: file name of the magnet, if it's opened from the torrent collection
+var handleTorrent = function (torrent, storedMagnet) {
   try {
     App.PlayerView.closePlayer();
   } catch (err) {
     // The player wasn't running
   }
+  // If loading was cancelled the file selector never used these, so don't let
+  // the previous torrent's values apply to this one
+  if (Settings.droppedMagnet !== torrent) {
+    Settings.droppedMagnet = false;
+  }
+  if (Settings.droppedTorrent !== path.basename(torrent)) {
+    Settings.droppedTorrent = false;
+  }
+  Settings.droppedStoredMagnet = storedMagnet || false;
+  delete(Settings.droppedMagnetName);
+
   Settings.importedTorrent = true;
   App.Config.getProviderForType('torrentCache').resolve(torrent);
 };
