@@ -369,11 +369,17 @@
                         exitWhenDoneBtn.removeClass('active');
                         return;
                     }
+                    var exitNow = function () {
+                        clearInterval(exitWhenDoneTimer);
+                        App.flushSettings().then(function () {
+                            win.close(true);
+                        });
+                    };
                     var exittime = new Date().getTime() + 30000;
                     exitWhenDoneTimer = setInterval(function () {
                         var timeleft = Math.round((exittime - new Date().getTime()) / 1000);
                         if (timeleft <= 0) {
-                            win.close(true);
+                            exitNow();
                         } else if (timeleft <= 1) {
                             $('#notification .notificationWrapper #timerunit').html(i18n.__('second'));
                         }
@@ -390,7 +396,7 @@
                         body: '<br><font size=4>' + i18n.__('Exiting Popcorn Time...') + '</font><br>(' + i18n.__('does not clear the Cache Folder') + ')<br><br>' + '<span id="timer">30</span> ' + '<span id="timerunit">' + i18n.__('seconds') + '</span> ' + i18n.__('left to cancel this action') + '<br><br>',
                         type: 'danger',
                         showClose: false,
-                        buttons: [{ title: i18n.__('Exit Now'), action: function () { win.close(true); } }, { title: i18n.__('Cancel'), action: abortExit }]
+                        buttons: [{ title: i18n.__('Exit Now'), action: exitNow }, { title: i18n.__('Cancel'), action: abortExit }]
                     });
                     App.vent.trigger('notification:show', notificationModel);
                 }

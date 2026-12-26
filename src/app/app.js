@@ -306,15 +306,31 @@ win.on('restore', function () {
   $('.sh-poster').hasClass('active') ? posterZoom() : null;
 });
 
+// Closing the settings view saves an API server edit that is still in progress.
+// Resolves when the settings are on disk, or after 2s so that it can't block quitting.
+App.flushSettings = function () {
+  App.vent.trigger('settings:close');
+  return Promise.race([
+    Database.settingsWritten,
+    new Promise(function (resolve) {
+      setTimeout(resolve, 2000);
+    })
+  ]);
+};
+
+var closing = false;
+
 // Now this function is used via global keys (cmd+q and alt+f4)
 function close() {
+  var settingsFlushed = App.flushSettings();
   win.hide();
 
   // If the WebTorrent is destroyed, that means the user has already clicked the close button.
   // Try to let the WebTorrent destroy from that closure. Even if it fails, the window will close.
-  if (App.WebTorrent.destroyed) {
+  if (closing || App.WebTorrent.destroyed) {
     return;
   }
+  closing = true;
 
   // For some reason, WebTorrent does not have a standard way of passing back errors from destroy()
   // some errors are thrown from the method, some are sent in the callback, and it seems that there
@@ -356,13 +372,15 @@ function close() {
     }
   };
 
-  destroyWebTorrentAndPerformCleanup(function(err) {
-    if (err) {
-      win.error(err);
-    }
-    // we always want to close the window if the user has asked for it to be closed.
-    // regardless of whether any error is present, win.close should be called
-    win.close(true);
+  settingsFlushed.then(function () {
+    destroyWebTorrentAndPerformCleanup(function(err) {
+      if (err) {
+        win.error(err);
+      }
+      // we always want to close the window if the user has asked for it to be closed.
+      // regardless of whether any error is present, win.close should be called
+      win.close(true);
+    });
   });
 }
 

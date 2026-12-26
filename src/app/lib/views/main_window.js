@@ -717,19 +717,22 @@
     },
 
     restartButter: function() {
-      var children;
-      if (process.platform === 'darwin') {
-        children = child.spawn(
-          'open',
-          ['-n', '-a', process.execPath.match(/^([^\0]+?\.app)\//)[1]],
-          { detached: true }
-        );
-      } else {
-        children = child.spawn(process.execPath, [], { detached: true });
-      }
-      children.unref();
-      win.hide();
-      nw.App.quit();
+      // The new instance reads the settings on startup, so save them before spawning it
+      App.flushSettings().then(function() {
+        var children;
+        if (process.platform === 'darwin') {
+          children = child.spawn(
+            'open',
+            ['-n', '-a', process.execPath.match(/^([^\0]+?\.app)\//)[1]],
+            { detached: true }
+          );
+        } else {
+          children = child.spawn(process.execPath, [], { detached: true });
+        }
+        children.unref();
+        win.hide();
+        nw.App.quit();
+      });
     }
   });
 

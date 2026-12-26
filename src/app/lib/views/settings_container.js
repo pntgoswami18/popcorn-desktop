@@ -194,6 +194,12 @@
         },
 
         onBeforeDestroy: function () {
+            // Removing a focused input from the DOM doesn't fire 'change', so blur
+            // it first to save an API server edit that is still in progress.
+            var activeField = document.activeElement;
+            if (activeField && /^custom(Movies|Series|Anime)Server$/.test(activeField.id)) {
+                activeField.blur();
+            }
             Mousetrap.bind(['esc', 'backspace'], function (e) {
                 App.vent.trigger('show:closeDetail');
                 App.vent.trigger('movie:closeDetail');
@@ -279,6 +285,8 @@
                         value = value + '/';
                     }
                     field.val(value);
+                    // showFullDatalist compares with this to detect unsaved input
+                    field.prop('defaultValue', value);
                     break;
                 case 'proxyServer':
                     apiServerChanged = true;
@@ -467,7 +475,10 @@
                 key: field.attr('name'),
                 value: value
             }).then(function () {
-                that.ui.success_alert.show().delay(3000).fadeOut(400);
+                // the view can be gone already when saving on close
+                if (!that.isDestroyed()) {
+                    that.ui.success_alert.show().delay(3000).fadeOut(400);
+                }
             });
 
             that.syncSetting(field.attr('name'), value);
@@ -846,10 +857,15 @@
         },
 
         showFullDatalist: function(e) {
+            // Don't clear the field while it is being edited, that would discard
+            // the unsaved input.
+            if (e.target === document.activeElement && e.target.value !== e.target.defaultValue) {
+                return;
+            }
             if (e.button === 0 && (!e.detail || e.detail === 1)) {
                 var tmpDlist = $(e.target).val();
                 $(e.target).val('');
-                $(e.target).one('blur', function() {
+                $(e.target).off('blur.datalist').one('blur.datalist', function() {
                     if (tmpDlist && !$(e.target).val()) {
                         $(e.target).val(tmpDlist);
                     }
