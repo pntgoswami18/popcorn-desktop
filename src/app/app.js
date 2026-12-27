@@ -806,6 +806,20 @@ window.ondrop = function (e) {
   return false;
 };
 
+// Open the text of a search field if it's a magnet link instead of keywords
+var handleMagnetSearch = function (text) {
+  var magnet = text.trim();
+  if (!magnet.startsWith('magnet:?')) {
+    return false;
+  }
+  // same as for the paste button, don't interrupt what is loading or playing
+  if (!$('.loading .maximize-icon').is(':visible') && !$('.player .maximize-icon').is(':visible')) {
+    Settings.droppedMagnet = magnet;
+    handleTorrent(magnet);
+  }
+  return true;
+};
+
 // Paste Magnet Link to start stream
 $(document).on('paste', function (e) {
   if (e.target.nodeName === 'INPUT' || e.target.nodeName === 'TEXTAREA') {

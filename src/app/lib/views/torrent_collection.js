@@ -128,8 +128,12 @@
                 e.preventDefault();
             }
             var that = this;
-            that.curitems = '';
             var input = $('#online-input').val();
+            if (window.handleMagnetSearch(input)) {
+                $('#online-input').blur();
+                return;
+            }
+            that.curitems = '';
             var category = $('.online-categories > select').val();
             AdvSettings.set('OnlineSearchCategory', category);
             if (category === 'Series') {
