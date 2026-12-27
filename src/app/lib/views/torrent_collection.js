@@ -511,8 +511,7 @@
             } else { // assume magnet
                 var content = fs.readFileSync(collection + file, 'utf8');
                 Settings.droppedMagnet = content;
-                Settings.droppedStoredMagnet = file;
-                window.handleTorrent(content);
+                window.handleTorrent(content, file);
             }
         },
 
@@ -647,7 +646,7 @@
             }
             var data = clipboard.get('text');
             Settings.droppedMagnet = data;
-            window.handleTorrent(data, 'text');
+            window.handleTorrent(data);
         },
 
         importItem: function () {

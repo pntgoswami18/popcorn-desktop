@@ -2,6 +2,9 @@
     'use strict';
 
     var that,
+        droppedTorrent,
+        droppedMagnet,
+        droppedStoredMagnet,
         magnetName,
         importedTorrent,
         backdrop,
@@ -23,6 +26,13 @@
 
         initialize: function () {
             that = this;
+            // take over the values, another torrent can be opened while this view is shown
+            droppedTorrent = Settings.droppedTorrent;
+            droppedMagnet = Settings.droppedMagnet;
+            droppedStoredMagnet = Settings.droppedStoredMagnet;
+            Settings.droppedTorrent = false;
+            Settings.droppedMagnet = false;
+            Settings.droppedStoredMagnet = false;
             magnetName = Settings.droppedMagnetName;
             delete(Settings.droppedMagnetName);
             importedTorrent = Settings.importedTorrent;
@@ -31,7 +41,7 @@
 
             formatMagnet = function (link) {
                 // format magnet with Display Name
-                var index = Settings.droppedMagnet.indexOf('\&dn=') !== -1 ? link.indexOf('\&dn=') + 4 : link.indexOf('btih:') + 5,
+                var index = link.indexOf('\&dn=') !== -1 ? link.indexOf('\&dn=') + 4 : link.indexOf('btih:') + 5,
                     _link = link.substring(index); // remove everything before dn
                 _link = _link.split('\&'); // array of strings starting with &
                 _link = _link[0]; // keep only the first (i.e: display name)
@@ -108,18 +118,18 @@
             var target = App.settings['databaseLocation'] + '/TorrentCollection/';
 
             // bypass errors
-            if (!Settings.droppedTorrent && !Settings.droppedMagnet) {
+            if (that.model.get('localFile') || (!droppedTorrent && !droppedMagnet)) {
                 $('.store-torrent').hide();
                 return false;
             }
             var file, _file;
-            if (Settings.droppedTorrent) {
-                file = Settings.droppedTorrent;
-            } else if (Settings.droppedMagnet && !Settings.droppedStoredMagnet) {
-                _file = Settings.droppedMagnet,
+            if (droppedTorrent) {
+                file = droppedTorrent;
+            } else if (droppedMagnet && !droppedStoredMagnet) {
+                _file = droppedMagnet,
                     file = magnetName || formatMagnet(_file);
-            } else if (Settings.droppedMagnet && Settings.droppedStoredMagnet) {
-                file = Settings.droppedStoredMagnet;
+            } else if (droppedMagnet && droppedStoredMagnet) {
+                file = droppedStoredMagnet;
             }
 
             // check if torrent stored
@@ -138,8 +148,8 @@
                 file,
                 _file;
 
-            if (Settings.droppedTorrent) {
-                file = Settings.droppedTorrent;
+            if (droppedTorrent) {
+                file = droppedTorrent;
 
                 if (this.isTorrentStored()) {
                     fs.unlinkSync(target + file); // remove the torrent
@@ -151,13 +161,13 @@
                     fs.writeFileSync(target + file, fs.readFileSync(source + file)); // save torrent
                     win.info('Torrent Collection: added', file);
                 }
-            } else if (Settings.droppedMagnet) {
-                _file = Settings.droppedMagnet,
+            } else if (droppedMagnet) {
+                _file = droppedMagnet,
                     file = magnetName || formatMagnet(_file);
 
                 if (this.isTorrentStored()) {
-                    if (Settings.droppedStoredMagnet) {
-                        file = Settings.droppedStoredMagnet;
+                    if (droppedStoredMagnet) {
+                        file = droppedStoredMagnet;
                     }
                     fs.unlinkSync(target + file); // remove the magnet
                     win.info('Torrent Collection: deleted', file);
@@ -195,10 +205,6 @@
         },
 
         onBeforeDestroy: function () {
-            Settings.droppedTorrent = false;
-            Settings.droppedMagnet = false;
-            Settings.droppedStoredMagnet = false;
-
             //Clean TorrentCache
             App.Providers.TorrentCache().clearTmpDir();
             App.Providers.TorrentCache()._checkTmpDir();
